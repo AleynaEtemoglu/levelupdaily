@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'gorev_model.dart';
 
 void main(){
   runApp(const LevelUpDaily());
@@ -31,7 +32,89 @@ class HomePage extends StatefulWidget{
 }
 
 class _HomePageState  extends State<HomePage>{
+  //1.TOPLAM SKOR DEĞİŞKENİ
   int toplamSkor=0; //skor hesabı için başlangıç değer
+
+  //2. GÖREV LİSTESİ DEĞİŞKENİ
+  //Burada 'Gorev' modelini kullanarak bir liste oluşturuyoruz
+  List<Gorev> bugunkuGorevler=[];
+
+  Color _zorlukRengiVer(int zorluk){
+    if(zorluk <=2) return Colors.green;
+    if(zorluk <=4) return Colors.orange;
+    return Colors.red;
+  }
+
+  //DİNAMİK YAPININ KURULUMU
+  void _gorevEklemePenceresi(BuildContext context){
+    /// 1. Controller'ı burada oluşturuyoruz ki kullanıcının yazdıklarını okuyalım.
+    TextEditingController _controller=TextEditingController(); // Yazıyı okumak için
+    int secilenZorluk=1; // Varsayılan zorluk
+   /// 2. Bu fonksiyon ekranın altından yukarı doğru o gri/siyah paneli açar.
+   showModalBottomSheet(
+       context: context, /// Hangi sayfanın üzerine açılacağını söyler.
+       isScrollControlled: true, /// Klavye açıldığında ekranın kapanmamasını sağlar.
+       builder: (context){
+         /// 3. StatefulBuilder: ÇOK ÖNEMLİ! Pencere içindeki Slider'ı kaydırdığında
+         /// sadece pencere içindeki sayıların değişmesi için kullanılır.
+         return StatefulBuilder( // Pencere içindeki değişimleri (zorluk seçimi gibi) yakalamak için
+             builder: (context, setModalState){
+               return Padding(
+                   padding: EdgeInsets.only(
+                     bottom: MediaQuery.of(context).viewInsets.bottom, /// Klavye pencereyi kapatmasın diye boşluk ekler.
+                     left: 20, right: 20, top: 20),
+               child: Column(
+                 mainAxisSize: MainAxisSize.min , /// Pencere boyutu içeriği kadar olsun (tam ekran olmasın).
+               children: [
+                 /// 4. Kullanıcının yazı yazdığı yer.
+                 TextField(
+                 controller: _controller, /// Yazıyı kontrol etmek için yukarıdaki ajanımızı bağladık.
+                 decoration: const InputDecoration(
+                   labelText: "Görevin Nedir?",
+                       border: OutlineInputBorder(),
+                 ),
+               ),
+               const SizedBox(height: 10,),
+               Text("Zorluk Derecesi: $secilenZorluk"),
+                 /// 5. Kaydırmalı çubuk slider
+                 Slider(
+                   value: secilenZorluk.toDouble(),
+                   min: 1,max: 5, divisions: 4,
+                   onChanged: (val){
+                     /// 6. setModalState: Slider kayınca sadece bu penceredeki
+                     ///  'secilenZorluk' sayısını günceller.
+                     setModalState((){  // Sadece pencereyi günceller
+                       secilenZorluk=val.toInt();
+                     });
+                   },
+               ),
+                 /// 7. Onay Butonu
+                 ElevatedButton(
+                   onPressed: (){
+                     if(_controller.text.isNotEmpty){
+                       /// 8. setState: Ana sayfadaki listeyi günceller.
+                       setState(() { //Tüm ana ekranı günceller
+                         bugunkuGorevler.add(
+                           Gorev(ad: _controller.text, zorluk: secilenZorluk),
+                         );
+                       });
+                       Navigator.pop(context); /// İş bitt pencereyi kapat.
+                     }
+                   },
+                   child: const Text("Listeye Ekle"),
+               ),
+               const SizedBox(height: 20,) ,
+               ],
+               ),
+               );
+             },
+         );
+       },
+   );
+  }
+
+
+
   @override
   Widget build(BuildContext context) {
   return Scaffold(
@@ -55,17 +138,57 @@ class _HomePageState  extends State<HomePage>{
             alignment: Alignment.centerLeft,
               child: Text("Bugünkü Görevlerin",style: TextStyle(fontSize: 18,fontWeight: FontWeight.bold),),
         )),
-        //2.Kısım: GÖREV LİSTESİ(Şimdilik boş, buraya ListView gelecek)
-        const Expanded(
-            child:Center(
-              child: Text("Henüz görev eklemedin, Kahraman!"),
-            ),
+        //2.Kısım: GÖREV LİSTESİ( buraya ListView gelecek)
+        Expanded(
+          child: bugunkuGorevler.isEmpty
+          ? const Center(child: Text("Bugün çok sakin... Haydi bir görev ekle!"),)
+          :ListView.builder(
+            itemCount: bugunkuGorevler.length, // Listedeki eleman sayısı kadar dön
+            itemBuilder: (context, index) {
+              final gorev = bugunkuGorevler[index]; // O anki görevi al
+
+              return Card(
+                color: const Color(0xFF1E1E1E), // Koyu kart rengi
+                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                child: ListTile(
+                  leading: Checkbox(
+                    activeColor: Colors.blueAccent,
+                    value: gorev.yapildiMi,
+                    onChanged: (bool? value) {
+                      setState(() {
+                        gorev.yapildiMi = value!;
+                        // SKOR HESABI BURADA DEVREYE GİRECEK:
+                        if (gorev.yapildiMi) {
+                          toplamSkor += (gorev.zorluk * 20); // x=20 demiştik
+                        } else {
+                          toplamSkor -= (gorev.zorluk * 20); // Tik kaldırılırsa puanı geri al
+                        }
+                      });
+                    },
+                  ),
+                  title: Text(
+                    gorev.ad,
+                    style: TextStyle(
+                      decoration: gorev.yapildiMi ? TextDecoration.lineThrough : null,
+                      color: gorev.yapildiMi ? Colors.grey : Colors.white,
+                    ),
+                  ),
+                  subtitle: Text("Zorluk: ${gorev.zorluk}",
+                      style: TextStyle(color: _zorlukRengiVer(gorev.zorluk))),
+                  trailing: const Icon(Icons.chevron_right, color: Colors.grey),
+                ),
+              );
+            },
+          ),
         ),
+
       ],
     ),
     //3.Kısım: GÖREV EKLEME BUTONU
     floatingActionButton: FloatingActionButton(onPressed:(){
       //Buraya görev ekleme sayfasını bağlayacağım
+      _gorevEklemePenceresi(context);//Bu fonksiyonu aşağıda tanımlayacağız
     },
     child: const Icon(Icons.add),
     ),
