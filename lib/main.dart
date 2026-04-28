@@ -147,36 +147,68 @@ class _HomePageState  extends State<HomePage>{
             itemBuilder: (context, index) {
               final gorev = bugunkuGorevler[index]; // O anki görevi al
 
-              return Card(
-                color: const Color(0xFF1E1E1E), // Koyu kart rengi
-                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-                child: ListTile(
-                  leading: Checkbox(
-                    activeColor: Colors.blueAccent,
-                    value: gorev.yapildiMi,
-                    onChanged: (bool? value) {
-                      setState(() {
-                        gorev.yapildiMi = value!;
-                        // SKOR HESABI BURADA DEVREYE GİRECEK:
-                        if (gorev.yapildiMi) {
-                          toplamSkor += (gorev.zorluk * 20); // x=20 demiştik
-                        } else {
-                          toplamSkor -= (gorev.zorluk * 20); // Tik kaldırılırsa puanı geri al
-                        }
-                      });
-                    },
-                  ),
-                  title: Text(
-                    gorev.ad,
-                    style: TextStyle(
-                      decoration: gorev.yapildiMi ? TextDecoration.lineThrough : null,
-                      color: gorev.yapildiMi ? Colors.grey : Colors.white,
+              return Dismissible(
+                /// 1. Her elemanın benzersiz bir elemanı olmalı
+                key: Key(gorev.ad+ index.toString()),
+
+                /// 2. Silme yönü (Sadece sağdan sola kaydırınca silinsin)
+                direction: DismissDirection.endToStart,
+
+                /// 3. Arka plan rengi ve çöp kutusu ikonu
+                background: Container(
+                  color: Colors.red,
+                  alignment: Alignment.centerRight,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: const Icon(Icons.delete, color: Colors.white,),
+                ),
+
+                /// 4. Kaydırma işlemi bitince ne yapılsın?
+                onDismissed: (direction){
+                  setState(() {
+                    /// Eğer görev yapılmışsa ve siliniyorsa, puanı geri dönüştürelim
+                    if(gorev.yapildiMi){
+                      toplamSkor -= (gorev.zorluk*20);
+                    }
+
+                    /// Listeden asıl silme işlemini yapıyoruz:
+                    bugunkuGorevler.removeAt(index);
+                  });
+                  /// Kullanıcıya geri bildirim verelim
+                  ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text("${gorev.ad} silindi"),),
+                  );
+                },
+                child: Card(
+                  color: const Color(0xFF1E1E1E), // Koyu kart rengi
+                  margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                  child: ListTile(
+                    leading: Checkbox(
+                      activeColor: Colors.blueAccent,
+                      value: gorev.yapildiMi,
+                      onChanged: (bool? value) {
+                        setState(() {
+                          gorev.yapildiMi = value!;
+                          // SKOR HESABI BURADA DEVREYE GİRECEK:
+                          if (gorev.yapildiMi) {
+                            toplamSkor += (gorev.zorluk * 20); // x=20 demiştik
+                          } else {
+                            toplamSkor -= (gorev.zorluk * 20); // Tik kaldırılırsa puanı geri al
+                          }
+                        });
+                      },
                     ),
+                    title: Text(
+                      gorev.ad,
+                      style: TextStyle(
+                        decoration: gorev.yapildiMi ? TextDecoration.lineThrough : null,
+                        color: gorev.yapildiMi ? Colors.grey : Colors.white,
+                      ),
+                    ),
+                    subtitle: Text("Zorluk: ${gorev.zorluk}",
+                        style: TextStyle(color: _zorlukRengiVer(gorev.zorluk))),
+                    trailing: const Icon(Icons.chevron_right, color: Colors.grey),
                   ),
-                  subtitle: Text("Zorluk: ${gorev.zorluk}",
-                      style: TextStyle(color: _zorlukRengiVer(gorev.zorluk))),
-                  trailing: const Icon(Icons.chevron_right, color: Colors.grey),
                 ),
               );
             },
