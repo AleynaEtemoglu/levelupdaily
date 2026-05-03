@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'home_page.dart';
+//import 'home_page.dart';
 import 'onboarding_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -31,10 +31,10 @@ class LevelUpDaily  extends StatelessWidget{
        primarySwatch: Colors.blue,
        scaffoldBackgroundColor: const Color(0xFF121212),//Derin/lacivert
      ),
-     home: isFirstTime ?  const OnboardingPage() : const HomePage() ,
+     home:  const OnboardingPage()  ,
    );
   }
 }
 
-
+///isFirstTime ? : const HomePage()
 

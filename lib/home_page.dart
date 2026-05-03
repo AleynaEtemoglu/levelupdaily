@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'gorev_model.dart';
 
 class HomePage extends StatefulWidget{
@@ -9,6 +10,23 @@ class HomePage extends StatefulWidget{
 }
 
 class _HomePageState  extends State<HomePage>{
+  /// Kahraman adını hafızadan alıp okuma
+  String kahramanAdi = "Kahraman"; // varsayılan isim
+
+  @override
+  void initState(){
+    super.initState();
+    _kahramanAdiniGetir(); // Sayfa açılır açılmaz ismi oku
+  }
+  /// Hafızadan ismi çeken fonksiyon
+  Future<void> _kahramanAdiniGetir() async{
+    final prefs =await SharedPreferences.getInstance();
+    setState(() {
+      // Eğer heroName yoksa varsayılanı kullan
+      kahramanAdi= prefs.getString('heroName') ?? "Kahraman";
+    });
+  }
+
   //1.TOPLAM SKOR DEĞİŞKENİ
   int toplamSkor=0; //skor hesabı için başlangıç değer
 
@@ -104,6 +122,7 @@ class _HomePageState  extends State<HomePage>{
         ],
       ),
       body: Column(
+
         children: [
           const SizedBox(height: 20,),
           //1.ksım: SKOR TABELASI (oyun paneli gibi)
@@ -225,8 +244,14 @@ class _HomePageState  extends State<HomePage>{
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text("TOPLAM SKOR",
-                style: TextStyle(color: Colors.white70, letterSpacing: 1.2),),
+              Text(
+                "HOŞ GELDİN, ${kahramanAdi.toUpperCase()}",
+                style: const TextStyle(
+                  color: Colors.white70,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
+              ),
               Text("$toplamSkor XP",
                 style: const TextStyle(fontSize: 36,fontWeight: FontWeight.bold,color: Colors.white ),),
             ],

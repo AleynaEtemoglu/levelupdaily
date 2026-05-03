@@ -1,8 +1,8 @@
 
-
 import 'package:flutter/material.dart';
+import 'package:levelupdaily/setup_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'home_page.dart';
+
 
 class OnboardingPage extends StatefulWidget {
   const OnboardingPage({super.key});
@@ -41,7 +41,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (context) => const HomePage()),
+      MaterialPageRoute(builder: (context) => const SetupPage()),
     );
   }
 
