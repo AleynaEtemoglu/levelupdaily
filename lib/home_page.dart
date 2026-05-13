@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:levelupdaily/database_helper.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'gorev_model.dart';
+import 'istatistik_sayfasi.dart';
+
 
 class HomePage extends StatefulWidget{
   const HomePage({super.key});
@@ -159,11 +162,12 @@ class _HomePageState  extends State<HomePage>{
                   ),
 
                   /// 4. Kaydırma işlemi bitince ne yapılsın?
-                  onDismissed: (direction){
+                  onDismissed: (direction) {
                     setState(() {
                       /// Eğer görev yapılmışsa ve siliniyorsa, puanı geri dönüştürelim
                       if(gorev.yapildiMi){
                         toplamSkor -= (gorev.zorluk*20);
+                        // Görev tamamlandığında çağır:
                       }
 
                       /// Listeden asıl silme işlemini yapıyoruz:
@@ -182,7 +186,7 @@ class _HomePageState  extends State<HomePage>{
                       leading: Checkbox(
                         activeColor: Colors.blueAccent,
                         value: gorev.yapildiMi,
-                        onChanged: (bool? value) {
+                        onChanged: (bool? value) async {
                           setState(() {
                             gorev.yapildiMi = value!;
                             // SKOR HESABI BURADA DEVREYE GİRECEK:
@@ -192,6 +196,10 @@ class _HomePageState  extends State<HomePage>{
                               toplamSkor -= (gorev.zorluk * 20); // Tik kaldırılırsa puanı geri al
                             }
                           });
+                          // VERİYİ VERİTABANINA ŞİMDİ GÖNDERİYORUZ
+                          if (gorev.yapildiMi) {
+                            await DatabaseHelper.instance.xpKaydet(gorev.zorluk * 20);
+                          }
                         },
                       ),
                       title: Text(
@@ -214,11 +222,30 @@ class _HomePageState  extends State<HomePage>{
         ],
       ),
       //3.Kısım: GÖREV EKLEME BUTONU
-      floatingActionButton: FloatingActionButton(onPressed:(){
-        //Buraya görev ekleme sayfasını bağlayacağım
-        _gorevEklemePenceresi(context);//Bu fonksiyonu aşağıda tanımlayacağız
-      },
-        child: const Icon(Icons.add),
+      floatingActionButton:Column(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          // İSTATİSTİK BUTONU (Yeni Eklenen)
+          FloatingActionButton(
+            heroTag: "stats_btn", // İki buton olduğu için heroTag şart
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const IstatistikSayfasi()),
+              );
+            },
+            backgroundColor: Colors.blueGrey,
+            mini: true, // Biraz daha küçük olması şık durur
+            child: const Icon(Icons.bar_chart),
+          ),
+          const SizedBox(height: 15),
+          // MEVCUT GÖREV EKLEME BUTONU
+          FloatingActionButton(
+            heroTag: "add_btn",
+            onPressed: () => _gorevEklemePenceresi(context),
+            child: const Icon(Icons.add),
+          ),
+        ],
       ),
     );
   }
@@ -263,4 +290,4 @@ class _HomePageState  extends State<HomePage>{
     );
   }
 
-}
+ }
