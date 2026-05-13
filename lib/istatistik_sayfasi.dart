@@ -1,6 +1,8 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'database_helper.dart'; // Veritabanı yardımcımızı dahil ettik
+import 'package:levelupdaily/theme_provider.dart';
+import 'package:provider/provider.dart';
+import 'database_helper.dart';
 
 class IstatistikSayfasi extends StatefulWidget {
   const IstatistikSayfasi({super.key});
@@ -16,28 +18,19 @@ class _IstatistikSayfasiState extends State<IstatistikSayfasi> {
   @override
   void initState() {
     super.initState();
-    _verileriYukle(); // Sayfa açılır açılmaz verileri çek
+    _verileriYukle();
   }
 
-  // Veritabanından verileri çekip grafik noktalarına (FlSpot) dönüştüren fonksiyon
   Future<void> _verileriYukle() async {
     final veriler = await DatabaseHelper.instance.haftalikVeriGetir();
-
-    // Bugün haftanın kaçıncı günü? (Pzt=1, Sal=2, Çar=3...)
     int bugunIndex = DateTime.now().weekday - 1;
     List<FlSpot> tempSpots = [];
 
-    // Eğer veritabanı boşsa kullanıcıya boş grafik göstermemek için (0,0) noktası ekleyelim
     if (veriler.isEmpty) {
-      tempSpots.add(FlSpot(bugunIndex.toDouble(), 0)); // Veri yoksa bugünü 0 göster
+      tempSpots.add(FlSpot(bugunIndex.toDouble(), 0));
     } else {
-      // Veritabanındaki son veriyi al ve bugünün indeksine yerleştir
-      // (Şimdilik tek gün kaydettiğimiz için bu mantık en sağlıklısı)
       double sonXP = double.parse(veriler.last['xp'].toString());
       tempSpots.add(FlSpot(bugunIndex.toDouble(), sonXP));
-
-      // İLERİ SEVİYE: Eğer veritabanında geçmiş günler de varsa
-      // onları da döngüyle uygun indekslere yerleştirebiliriz.
     }
 
     setState(() {
@@ -48,27 +41,33 @@ class _IstatistikSayfasiState extends State<IstatistikSayfasi> {
 
   @override
   Widget build(BuildContext context) {
+    // Merkezi temayı dinleyen ajanımız
+    final themeProvider = Provider.of<ThemeProvider>(context);
+
+    // Temaya göre renk ayarları
+    Color arkaPlanRengi = themeProvider.isDarkMode ? const Color(0xFF121212) : Colors.grey[100]!;
+    Color yaziRengi = themeProvider.isDarkMode ? Colors.white : Colors.black87;
+    // Grafiğin arkasındaki kutunun rengini de dinamik yapıyoruz
+    Color kartRengi = themeProvider.isDarkMode ? const Color(0xFF1E1E1E) : Colors.white;
+
     return Scaffold(
-      backgroundColor: const Color(0xFF121212), // Dark RPG Teması
+      backgroundColor: arkaPlanRengi,
       appBar: AppBar(
-        title: const Text("Gelişim Grafiği"),
-        backgroundColor: Colors.transparent,
+        title: Text("İstatistikler", style: TextStyle(color: yaziRengi)),
+        backgroundColor: themeProvider.isDarkMode ? Colors.transparent : Colors.blueAccent,
         elevation: 0,
+        iconTheme: IconThemeData(color: yaziRengi),
       ),
       body: yukleniyor
-          ? const Center(child: CircularProgressIndicator()) // Veriler gelene kadar dönen çark
+          ? const Center(child: CircularProgressIndicator())
           : Padding(
         padding: const EdgeInsets.all(20.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               "Haftalık Performans (XP)",
-              style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.blueAccent
-              ),
+              style: TextStyle(color: yaziRengi, fontSize: 20, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 30),
 
@@ -77,21 +76,26 @@ class _IstatistikSayfasiState extends State<IstatistikSayfasi> {
               height: 300,
               padding: const EdgeInsets.only(right: 20, top: 20, bottom: 10),
               decoration: BoxDecoration(
-                color: const Color(0x0DFFFFFF),
+                color: kartRengi, // Dinamik kart rengi
                 borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  if (!themeProvider.isDarkMode) // Beyaz modda şık bir gölge
+                    BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, spreadRadius: 2)
+                ],
               ),
               child: LineChart(
                 LineChartData(
                   gridData: const FlGridData(show: false),
                   borderData: FlBorderData(show: false),
-                  titlesData: _buildTitles(),
+                  // Başlık fonksiyonuna temayı gönderiyoruz
+                  titlesData: _buildTitles(themeProvider),
                   lineBarsData: [
                     LineChartBarData(
                       spots: spots,
-                      isCurved: true, // Çizgiyi kavisli yapar (RPG ruhuna uygun)
+                      isCurved: true,
                       color: Colors.blueAccent,
                       barWidth: 4,
-                      dotData: const FlDotData(show: true), // Veri noktalarını göster
+                      dotData: const FlDotData(show: true),
                       belowBarData: BarAreaData(
                         show: true,
                         color: Colors.blueAccent.withValues(alpha: 0.2),
@@ -114,8 +118,8 @@ class _IstatistikSayfasiState extends State<IstatistikSayfasi> {
     );
   }
 
-  // Alt kısımdaki gün isimlerini (Pzt, Sal...) ayarlayan yardımcı fonksiyon
-  FlTitlesData _buildTitles() {
+  // Alt kısımdaki gün isimlerini temaya göre renklendiren fonksiyon
+  FlTitlesData _buildTitles(ThemeProvider themeProvider) {
     return FlTitlesData(
       rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
       topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
@@ -125,9 +129,17 @@ class _IstatistikSayfasiState extends State<IstatistikSayfasi> {
           getTitlesWidget: (value, meta) {
             const days = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
             if (value >= 0 && value < days.length) {
-              return Text(
-                  days[value.toInt()],
-                  style: const TextStyle(color: Colors.grey, fontSize: 12)
+              return Padding(
+                padding: const EdgeInsets.only(top: 8.0),
+                child: Text(
+                    days[value.toInt()],
+                    style: TextStyle(
+                      // Gün isimleri artık temaya göre renk değiştiriyor
+                      color: themeProvider.isDarkMode ? Colors.grey : Colors.black54,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    )
+                ),
               );
             }
             return const Text("");

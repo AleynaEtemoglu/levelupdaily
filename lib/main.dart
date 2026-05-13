@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
-//import 'home_page.dart';
+import 'package:provider/provider.dart'; // 1. Provider'ı ekledik
+import 'home_page.dart';
 import 'onboarding_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'theme_provider.dart'; // 2. Oluşturduğumuz Provider dosyasını ekledik
 
 void main() async{
   ///Flutter motorunun hazır olduğundan emin oluyoruz (async işlemler için şart)
@@ -13,7 +15,13 @@ void main() async{
   /// 'isFirstime' değerini oku. Eğer hiç yoksa(null), true kabul et.
   bool isFirstTime= prefs.getBool('isFirstTime') ?? true;
 
-  runApp(LevelUpDaily( isFirstTime : isFirstTime));
+  runApp(
+// 3. Uygulamayı Provider ile sarmalıyoruz
+    ChangeNotifierProvider(
+      create: (context) => ThemeProvider(),
+      child: LevelUpDaily(isFirstTime: isFirstTime),
+    ),
+      );
 }
 
 class LevelUpDaily  extends StatelessWidget{
@@ -22,19 +30,25 @@ class LevelUpDaily  extends StatelessWidget{
 
   @override
   Widget build(BuildContext context) {
+    // 4. Tema durumunu dinliyoruz
+    final themeProvider = Provider.of<ThemeProvider>(context);
    return MaterialApp(
      title: 'LevelUp Daily',
      debugShowCheckedModeBanner: false,
-     //oyun teması için koyu bir tema tanımlıyoruz
-     theme: ThemeData(
-       brightness: Brightness.dark,
-       primarySwatch: Colors.blue,
-       scaffoldBackgroundColor: const Color(0xFF121212),//Derin/lacivert
+     // 5. Temayı merkezi yönetimden alıyoruz
+     theme: themeProvider.isDarkMode
+         ? ThemeData.dark().copyWith(
+       scaffoldBackgroundColor: const Color(0xFF121212),
+       primaryColor: Colors.blue,
+     )
+         : ThemeData.light().copyWith(
+       scaffoldBackgroundColor: Colors.grey[100],
+       primaryColor: Colors.blueAccent,
      ),
-     home:  const OnboardingPage()  ,
+     home: isFirstTime ? const OnboardingPage() : const HomePage()  ,
    );
   }
 }
 
-///isFirstTime ? : const HomePage()
+
 

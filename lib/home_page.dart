@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:levelupdaily/database_helper.dart';
+import 'package:levelupdaily/theme_provider.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'gorev_model.dart';
 import 'istatistik_sayfasi.dart';
@@ -121,7 +123,9 @@ class _HomePageState  extends State<HomePage>{
         centerTitle: true,
         actions: [
           //tema switch'i
-          Switch(value: true,onChanged: (val){}),
+          Switch(value: Provider.of<ThemeProvider>(context).isDarkMode,
+              onChanged: (val){// setState kullanmaya GEREK YOK, Provider otomatik halleder.
+                Provider.of<ThemeProvider>(context, listen: false).toggleTheme();}),
         ],
       ),
       body: Column(
